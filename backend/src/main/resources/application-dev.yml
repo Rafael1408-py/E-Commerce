@@ -1,0 +1,28 @@
+# Perfil local. O backend lê o MESMO arquivo .env usado pelo docker-compose, então usuário,
+# senha, banco e portas nunca divergem entre os containers e a aplicação.
+# Procura em ../.env (execução a partir de backend/) e em ./.env (execução a partir da raiz).
+# Variáveis de ambiente do sistema continuam tendo precedência sobre o arquivo.
+# Os valores padrão abaixo coincidem com o .env.example e só valem para a máquina de desenvolvimento.
+spring:
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:./.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:ecommerce}}
+    username: ${DB_USERNAME:${POSTGRES_USER:ecommerce}}
+    password: ${DB_PASSWORD:${POSTGRES_PASSWORD:ecommerce_dev}}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis_dev}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:ecommerce}
+    password: ${RABBITMQ_PASSWORD:rabbit_dev}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

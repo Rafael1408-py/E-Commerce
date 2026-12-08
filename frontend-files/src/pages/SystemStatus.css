@@ -1,0 +1,27 @@
+.status h1 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.75rem;
+}
+
+.status__hint {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.status__badge {
+  display: inline-block;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.status__badge--up {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.status__badge--down {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}

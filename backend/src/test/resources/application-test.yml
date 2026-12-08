@@ -1,0 +1,5 @@
+# Conexões de PostgreSQL, Redis e RabbitMQ vêm dos containers (@ServiceConnection).
+management:
+  endpoint:
+    health:
+      show-components: always   # permite afirmar nos testes que db, redis e rabbit estão UP

@@ -1,0 +1,19 @@
+# Segredos
+.env
+*.pem
+*.tfvars
+*.tfstate*
+
+# Backend
+backend/target/
+HELP.md
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDEs e sistema
+.idea/
+*.iml
+.vscode/
+.DS_Store
