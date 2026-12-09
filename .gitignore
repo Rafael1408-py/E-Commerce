@@ -6,6 +6,7 @@
 
 # Backend
 backend/target/
+backend/uploads/
 HELP.md
 
 # Frontend

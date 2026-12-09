@@ -1,7 +1,16 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.jsx'
 import './Layout.css'
 
 export default function Layout() {
+  const { isAuthenticated, user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    await logout()
+    navigate('/')
+  }
+
   return (
     <div className="layout">
       <header className="layout__header">
@@ -9,6 +18,26 @@ export default function Layout() {
           <Link to="/" className="layout__brand">
             Loja<span>.</span>
           </Link>
+
+          <nav className="layout__nav">
+            <Link to="/catalogo">Catálogo</Link>
+            {isAuthenticated ? (
+              <>
+                <span className="layout__user">{user?.name}</span>
+                <Link to="/perfil">Perfil</Link>
+                <button type="button" className="layout__logout" onClick={handleLogout}>
+                  Sair
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login">Entrar</Link>
+                <Link to="/cadastro" className="layout__cta">
+                  Criar conta
+                </Link>
+              </>
+            )}
+          </nav>
         </div>
       </header>
 
@@ -17,7 +46,10 @@ export default function Layout() {
       </main>
 
       <footer className="layout__footer">
-        <div className="container">Projeto de portfólio · E-Commerce Full Stack</div>
+        <div className="container layout__footer-inner">
+          <span>Projeto de portfólio · E-Commerce Full Stack</span>
+          <Link to="/status">Status do sistema</Link>
+        </div>
       </footer>
     </div>
   )

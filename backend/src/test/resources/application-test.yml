@@ -1,4 +1,11 @@
 # Conexões de PostgreSQL, Redis e RabbitMQ vêm dos containers (@ServiceConnection).
+app:
+  jwt:
+    secret: test-secret-do-not-use-in-production
+  storage:
+    local-dir: target/test-uploads
+    public-path: /uploads
+
 management:
   endpoint:
     health:

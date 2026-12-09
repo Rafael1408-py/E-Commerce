@@ -23,6 +23,15 @@ spring:
     username: ${RABBITMQ_USERNAME:ecommerce}
     password: ${RABBITMQ_PASSWORD:rabbit_dev}
 
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-secret-do-not-use-in-production-change-me}
+    access-token-expiration-ms: 900000   # 15 min
+    refresh-token-ttl-seconds: 604800    # 7 dias
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

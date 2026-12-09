@@ -22,3 +22,9 @@ a {
   margin-inline: auto;
   padding-inline: var(--space-4);
 }
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-4);
+}
