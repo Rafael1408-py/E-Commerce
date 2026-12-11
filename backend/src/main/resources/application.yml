@@ -17,6 +17,27 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
+  rabbitmq:
+    # O relay do outbox só marca o evento como PUBLISHED após o ack do broker.
+    publisher-confirm-type: correlated
+    template:
+      mandatory: true
+    listener:
+      simple:
+        # Retry stateless: 1s, 2s e 4s. Esgotou, vai para a DLQ da fila (sem requeue infinito).
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          multiplier: 2
+          max-interval: 4000
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
 
 server:
   shutdown: graceful
@@ -37,3 +58,15 @@ app:
   storage:
     local-dir: ${STORAGE_LOCAL_DIR:uploads}
     public-path: /uploads
+  orders:
+    expiration-minutes: ${ORDER_EXPIRATION_MINUTES:30}
+    expiration-interval-ms: ${ORDER_EXPIRATION_INTERVAL_MS:60000}
+    expiration-initial-delay-ms: ${ORDER_EXPIRATION_INITIAL_DELAY_MS:60000}
+  outbox:
+    relay-interval-ms: ${OUTBOX_RELAY_INTERVAL_MS:2000}
+    relay-initial-delay-ms: ${OUTBOX_RELAY_INITIAL_DELAY_MS:5000}
+    max-attempts: ${OUTBOX_MAX_ATTEMPTS:5}
+    confirm-timeout-ms: ${OUTBOX_CONFIRM_TIMEOUT_MS:5000}
+  notifications:
+    enabled: ${NOTIFICATIONS_ENABLED:true}
+    from: ${MAIL_FROM:no-reply@ecommerce.local}

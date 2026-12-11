@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import MiniCart from '../cart/MiniCart.jsx'
 import './Layout.css'
 
 export default function Layout() {
@@ -21,9 +22,11 @@ export default function Layout() {
 
           <nav className="layout__nav">
             <Link to="/catalogo">Catálogo</Link>
+            <MiniCart />
             {isAuthenticated ? (
               <>
                 <span className="layout__user">{user?.name}</span>
+                <Link to="/pedidos">Pedidos</Link>
                 <Link to="/perfil">Perfil</Link>
                 <button type="button" className="layout__logout" onClick={handleLogout}>
                   Sair

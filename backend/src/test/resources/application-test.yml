@@ -1,10 +1,27 @@
 # Conexões de PostgreSQL, Redis e RabbitMQ vêm dos containers (@ServiceConnection).
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        # Os testes acionam os listeners diretamente para controlar a ordem do fluxo assíncrono.
+        auto-startup: false
+
 app:
   jwt:
     secret: test-secret-do-not-use-in-production
   storage:
     local-dir: target/test-uploads
     public-path: /uploads
+  # Jobs rodam com intervalo longo nos testes; os testes chamam os services diretamente.
+  orders:
+    expiration-interval-ms: 3600000
+    expiration-initial-delay-ms: 3600000
+  outbox:
+    relay-interval-ms: 3600000
+    relay-initial-delay-ms: 3600000
+  # Sem SMTP nos containers de teste; o envio real é validado manualmente pelo Mailpit.
+  notifications:
+    enabled: false
 
 management:
   endpoint:

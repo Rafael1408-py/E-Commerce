@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getProduct } from '../api/catalog.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { useCart } from '../context/cart-context.js'
 import './ProductDetail.css'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -18,8 +20,15 @@ export default function ProductDetail() {
 }
 
 function ProductDetailView({ slug }) {
+  const { isAuthenticated } = useAuth()
+  const { addItem } = useCart()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [reloadKey, setReloadKey] = useState(0)
   const [selectedImage, setSelectedImage] = useState(0)
+  const [quantity, setQuantity] = useState(1)
+  const [adding, setAdding] = useState(false)
+  const [addFeedback, setAddFeedback] = useState(null)
   const [result, setResult] = useState({ key: null, product: null, error: null, notFound: false })
 
   const requestKey = `${slug}#${reloadKey}`
@@ -89,6 +98,36 @@ function ProductDetailView({ slug }) {
   const product = result.product
   const images = product.images ?? []
   const currentImage = images[selectedImage] ?? images[0]
+  const soldOut = product.availableStock <= 0
+
+  async function handleAdd() {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: `${location.pathname}${location.search}` } })
+      return
+    }
+
+    setAdding(true)
+    setAddFeedback(null)
+    try {
+      await addItem(product.id, quantity)
+      setAddFeedback({ type: 'success', message: 'Produto adicionado ao carrinho.' })
+    } catch (err) {
+      setAddFeedback({
+        type: 'error',
+        message: err.response?.data?.detail ?? 'Não foi possível adicionar ao carrinho.',
+      })
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  function handleQuantityChange(event) {
+    const value = Number.parseInt(event.target.value, 10)
+    if (Number.isNaN(value)) {
+      return
+    }
+    setQuantity(Math.min(Math.max(value, 1), Math.max(product.availableStock, 1)))
+  }
 
   return (
     <article className="detail">
@@ -144,6 +183,35 @@ function ProductDetailView({ slug }) {
           >
             {stockLabel(product.availableStock)}
           </p>
+
+          <div className="detail__purchase">
+            <label className="detail__quantity">
+              Quantidade
+              <input
+                type="number"
+                min="1"
+                max={Math.max(product.availableStock, 1)}
+                value={quantity}
+                disabled={soldOut}
+                onChange={handleQuantityChange}
+              />
+            </label>
+            <button
+              type="button"
+              className="detail__add"
+              disabled={soldOut || adding}
+              onClick={handleAdd}
+            >
+              {soldOut ? 'Esgotado' : adding ? 'Adicionando…' : 'Adicionar ao carrinho'}
+            </button>
+          </div>
+
+          {addFeedback && (
+            <p className={`detail__add-feedback detail__add-feedback--${addFeedback.type}`}>
+              {addFeedback.message}
+              {addFeedback.type === 'success' && <Link to="/carrinho">Ver carrinho</Link>}
+            </p>
+          )}
 
           <div className="detail__description">
             <h2>Descrição</h2>

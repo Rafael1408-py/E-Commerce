@@ -20,6 +20,7 @@ import com.portfolio.ecommerce.common.exception.ConflictException;
 import com.portfolio.ecommerce.common.exception.ResourceNotFoundException;
 import com.portfolio.ecommerce.common.util.SlugUtils;
 import com.portfolio.ecommerce.config.CacheConfig;
+import com.portfolio.ecommerce.inventory.service.InventoryService;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -43,17 +44,20 @@ public class ProductService {
     private final ProductImageRepository imageRepository;
     private final ProductMapper productMapper;
     private final ImageStorage imageStorage;
+    private final InventoryService inventoryService;
 
     public ProductService(ProductRepository productRepository,
                           CategoryRepository categoryRepository,
                           ProductImageRepository imageRepository,
                           ProductMapper productMapper,
-                          ImageStorage imageStorage) {
+                          ImageStorage imageStorage,
+                          InventoryService inventoryService) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.imageRepository = imageRepository;
         this.productMapper = productMapper;
         this.imageStorage = imageStorage;
+        this.inventoryService = inventoryService;
     }
 
     @Transactional(readOnly = true)
@@ -108,7 +112,10 @@ public class ProductService {
                 Boolean.TRUE.equals(request.featured()),
                 now,
                 now);
-        return productMapper.toResponse(productRepository.save(product));
+        // Flush garante que a linha do produto exista antes da movimentação de estoque (FK).
+        Product saved = productRepository.saveAndFlush(product);
+        inventoryService.recordAdjustment(saved.getId(), saved.getStockOnHand());
+        return productMapper.toResponse(saved);
     }
 
     @Transactional
@@ -124,6 +131,7 @@ public class ProductService {
         if (request.stockOnHand() < product.getStockReserved()) {
             throw new ConflictException("O estoque não pode ser menor que o estoque reservado");
         }
+        int previousStock = product.getStockOnHand();
 
         product.setSku(sku);
         product.setName(request.name().trim());
@@ -139,7 +147,9 @@ public class ProductService {
             product.setFeatured(request.featured());
         }
         product.setUpdatedAt(Instant.now());
-        return productMapper.toResponse(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        inventoryService.recordAdjustment(saved.getId(), request.stockOnHand() - previousStock);
+        return productMapper.toResponse(saved);
     }
 
     @Transactional
@@ -147,6 +157,9 @@ public class ProductService {
     public void delete(UUID id) {
         Product product = productRepository.findWithDetailsById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado"));
+        if (product.getStockReserved() > 0) {
+            throw new ConflictException("Produto com estoque reservado não pode ser excluído");
+        }
         product.getImages().forEach(image -> imageStorage.delete(image.getStorageKey()));
         productRepository.delete(product);
     }

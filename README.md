@@ -2,18 +2,18 @@
 
 Projeto de portfólio: loja virtual com backend Java/Spring Boot e frontend React, usando PostgreSQL, Redis e RabbitMQ.
 
-> **Status:** Etapa 2 (Catálogo) concluída. Veja o plano completo em `docs/PLANO-ARQUITETURA.md`.
+> **Status:** Etapa 5 (Pagamentos e notificações) concluída. Veja o plano completo em `docs/PLANO-ARQUITETURA.md`.
 
 ## Tecnologias
 
 | Camada | Tecnologias |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1, Spring Web MVC, Data JPA, Security (JWT/OAuth2 Resource Server), Validation, Actuator, Flyway |
+| Backend | Java 21, Spring Boot 4.1, Spring Web MVC, Data JPA, Security (JWT/OAuth2 Resource Server), Validation, Actuator, Flyway, Spring Mail |
 | Dados | PostgreSQL 17 (pg_trgm para busca), Redis 7.4 (cache), RabbitMQ 4 (mensageria) |
 | Frontend | React, Vite, React Router, Axios, CSS |
 | Documentação da API | springdoc-openapi (Swagger UI) |
 | Testes | JUnit 5, Mockito, Spring Boot Test, Testcontainers |
-| Infraestrutura | Docker, Docker Compose (AWS prevista para a Etapa 7) |
+| Infraestrutura | Docker, Docker Compose, Mailpit (SMTP local; AWS prevista para a Etapa 7) |
 
 ## Estrutura de pastas
 
@@ -22,11 +22,16 @@ ecommerce/
 ├── backend/                 API Spring Boot (Maven)
 │   └── src/main/java/com/portfolio/ecommerce
 │       ├── catalog              categorias, produtos, filtros, imagens e cache do catálogo
+│       ├── cart                 carrinho persistente, itens e recálculo de preços
+│       ├── order                checkout idempotente, ciclo de vida, consulta e cancelamento
+│       ├── inventory            reserva/liberação atômica e movimentações de estoque
+│       ├── payment              gateway simulado, cobranças e eventos de resultado
+│       ├── notification         composição e envio dos e-mails transacionais
+│       ├── messaging            exchanges, filas, DLQs, consumidores idempotentes e relay do outbox
 │       ├── common               exceções (ProblemDetail), paginação e utilitários
 │       ├── config               CORS, cache Redis, storage de imagens, OpenAPI, relógio
 │       ├── auth                 cadastro, login, refresh, logout
 │       ├── user                 usuários, endereços e perfil
-│       ├── messaging            exchanges do RabbitMQ
 │       └── security             SecurityFilterChain, JWT, revogação de tokens (Redis)
 ├── frontend/                React + Vite
 ├── docs/                    plano de arquitetura
@@ -68,9 +73,11 @@ ecommerce/
    npm install
    npm run dev
    ```
-   Abra http://localhost:5173. A home lista os destaques, o catálogo fica em `/catalogo` e cada produto em `/produtos/{slug}`. Crie uma conta em `/cadastro` ou entre em `/login`; o perfil fica em `/perfil`.
+   Abra http://localhost:5173. A home lista os destaques, o catálogo fica em `/catalogo` e cada produto em `/produtos/{slug}`. Crie uma conta em `/cadastro` ou entre em `/login`; o perfil fica em `/perfil`, o carrinho em `/carrinho`, o checkout em `/checkout` e os pedidos em `/pedidos`.
 
 Serviços auxiliares: console do RabbitMQ em http://localhost:15672 e caixa de e-mails (Mailpit) em http://localhost:8025.
+
+Para exercitar o fluxo de pagamento, finalize um pedido escolhendo um dos cartões de teste no checkout. O detalhe do pedido em `/pedidos/{id}` atualiza o status automaticamente enquanto a cobrança está pendente, e os e-mails aparecem no Mailpit.
 
 ## Variáveis de ambiente
 
@@ -83,6 +90,13 @@ Serviços auxiliares: console do RabbitMQ em http://localhost:15672 e caixa de e
 | `JWT_SECRET` | segredo HS256 dos access tokens | valor de desenvolvimento do `.env.example` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | criam o primeiro usuário `ADMIN` no startup, se ambos estiverem definidos e o e-mail ainda não existir | vazio (seed desativado) |
 | `STORAGE_LOCAL_DIR` | diretório local das imagens de produtos, servido em `/uploads` | `uploads` (relativo a `backend/`) |
+| `ORDER_EXPIRATION_MINUTES` | tempo até um pedido `PENDING_PAYMENT` expirar e liberar o estoque | `30` |
+| `ORDER_EXPIRATION_INTERVAL_MS` / `ORDER_EXPIRATION_INITIAL_DELAY_MS` | intervalo e atraso inicial do job de expiração | `60000` |
+| `OUTBOX_RELAY_INTERVAL_MS` / `OUTBOX_RELAY_INITIAL_DELAY_MS` | intervalo e atraso inicial do relay do outbox | `2000` / `5000` |
+| `OUTBOX_MAX_ATTEMPTS` / `OUTBOX_CONFIRM_TIMEOUT_MS` | tentativas antes de marcar `FAILED` e timeout do publisher confirm | `5` / `5000` |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` | SMTP e remetente dos e-mails transacionais | `localhost:1025` / `no-reply@ecommerce.local` (Mailpit) |
+| `NOTIFICATIONS_ENABLED` | liga/desliga o envio de e-mails sem afetar o restante do fluxo | `true` |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | credenciais SMTP (Amazon SES) | **obrigatórias no perfil `prod`** |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `RABBITMQ_HOST`... | backend; **obrigatórias** no perfil `prod`, sem padrão | apontam para localhost |
 
 O arquivo `.env` está no `.gitignore`. Os valores do `.env.example` servem só para a máquina local.
@@ -109,7 +123,11 @@ Os testes de integração sobem PostgreSQL, Redis e RabbitMQ reais via Testconta
 - seed do administrador a partir de `ADMIN_EMAIL`/`ADMIN_PASSWORD`;
 - catálogo: CRUD administrativo, busca por nome/descrição, filtros combinados, ordenação e paginação;
 - invalidação dos caches Redis após alterações de categorias/produtos;
-- upload de imagem validado pelo conteúdo real (JPEG/PNG/GIF), armazenado e removido do disco.
+- upload de imagem validado pelo conteúdo real (JPEG/PNG/GIF), armazenado e removido do disco;
+- carrinho: persistência por usuário, isolamento entre contas, recálculo de preço/estoque, limites e remoção ao excluir o produto;
+- pedidos: checkout idempotente, reserva de estoque, concorrência sem overselling, isolamento entre contas, cancelamento, expiração, ajustes de estoque e publicação do `order.created` no RabbitMQ;
+- pagamentos: aprovação, recusa e falha transitória com rollback, baixa/liberação de estoque, eventos publicados e idempotência dos consumidores (reentrega não duplica efeitos);
+- máquina de estados do pedido (transições válidas e terminais).
 
 ## API
 
@@ -161,6 +179,44 @@ Administração do catálogo (requer `ROLE_ADMIN`; até o painel da Etapa 6, o u
 
 As imagens aceitas são JPEG, PNG e GIF (tipo detectado pelos bytes, não pelo `Content-Type`), com limite de 5 MB. O armazenamento local fica em `STORAGE_LOCAL_DIR` e é servido em `/uploads/**`; a porta `ImageStorage` permite trocar por S3 sem alterar os serviços.
 
+Carrinho (requer `Authorization: Bearer <accessToken>`):
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/cart` | Carrinho atual (vazio se o usuário ainda não adicionou itens) |
+| POST | `/api/cart/items` | Adiciona `{ productId, quantity }`; se o produto já estiver no carrinho, incrementa a quantidade |
+| PUT | `/api/cart/items/{itemId}` | Define a quantidade exata do item |
+| DELETE | `/api/cart/items/{itemId}` | Remove um item |
+| DELETE | `/api/cart` | Limpa o carrinho |
+
+O carrinho é persistido em `carts`/`cart_items` e guarda apenas produto e quantidade. Preço unitário, total da linha, subtotal e total são **sempre recalculados no servidor** a partir do produto atual. O item também informa `availableStock`, `active` e `available`; se o preço ou o estoque mudarem, a próxima leitura já reflete o novo estado. Adicionar ao carrinho não reserva estoque: a validação definitiva acontece no checkout.
+
+Pedidos (requer `Authorization: Bearer <accessToken>`):
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/orders` | Checkout; exige o header `Idempotency-Key` e o corpo `{ "addressId": "...", "paymentToken": "sim_approve" }` |
+| GET | `/api/orders` | Histórico paginado do usuário (`page`, `size` até 50) |
+| GET | `/api/orders/{id}` | Detalhe com itens, endereço snapshot e histórico de status |
+| POST | `/api/orders/{id}/cancel` | Cancela pedidos `PENDING_PAYMENT` ou `PAID` e libera o estoque |
+
+O checkout recria os preços e confere o estoque no banco, grava o pedido, os itens, o snapshot do endereço, o histórico inicial e os eventos na mesma transação, e só então esvazia o carrinho. A reserva usa `UPDATE` condicional (`stock_on_hand - stock_reserved >= quantidade`), então checkouts concorrentes não vendem além do disponível. O valor de frete é `0.00` (frete grátis) e o total é sempre `subtotal + frete`.
+
+O `paymentToken` é do gateway simulado e aceita `sim_approve`, `sim_decline` ou `sim_error`. Nenhum dado de cartão é solicitado ou armazenado. O checkout apenas cria o pedido `PENDING_PAYMENT` e grava `order.created`; a cobrança é processada de forma assíncrona, então a resposta do checkout não depende da disponibilidade do provedor.
+
+A mesma `Idempotency-Key` do usuário devolve o pedido já criado (`200` em vez de `201`) sem reservar estoque novamente; a chave é normalizada (trim, máx. 100 caracteres) e protegida por advisory lock transacional. Cancelamento e expiração usam lock pessimista na linha do pedido para não liberar o estoque duas vezes. Pedidos `PENDING_PAYMENT` expiram após `ORDER_EXPIRATION_MINUTES` e são cancelados pelo job agendado.
+
+Eventos: o outbox (`outbox_events`) é gravado na transação do agregado e publicado no exchange `ecommerce.events` pelo relay, que usa publisher confirms e marca `PUBLISHED` apenas após o ack. O fluxo da Etapa 5 é:
+
+- `order.created` → `payment.order-created.q` → o processador chama o gateway e grava `payment.approved` ou `payment.declined`;
+- `payment.approved`/`payment.declined` → `order.payment-result.q` → o pedido vira `PAID` (baixa definitiva do estoque) ou `PAYMENT_FAILED` (reserva liberada);
+- `stock.updated` → `catalog.cache-eviction.q` → invalida o cache de produto e destaques;
+- `notification.requested` e `order.cancelled` → `notification.email.q` → e-mail transacional enviado pelo Mailpit.
+
+Cada fila tem uma DLQ (`*.q.dlq`). Os listeners usam retry com três tentativas (1s, 2s e 4s) e a tabela `processed_messages` (PK `message_id + consumer`) para idempotência. Falhas transitórias (`sim_error`) fazem rollback e reentrega; esgotadas as tentativas, a mensagem vai para a DLQ. O gateway é uma porta (`PaymentGateway`) com a implementação `SimulatedPaymentGateway`; trocar por Stripe/Mercado Pago significa fornecer outra implementação, sem alterar o domínio do pedido.
+
+Estoque: `stock_movements` registra `RESERVE`, `RELEASE`, `COMMIT` e `ADJUST`. Pagamento aprovado gera `COMMIT` (saída do físico e da reserva); recusa, expiração e cancelamento antes do pagamento geram `RELEASE`; cancelamento de pedido pago gera `ADJUST` para devolver as unidades ao estoque físico. As edições administrativas de produto também geram `ADJUST` (estoque inicial na criação e delta nas atualizações), e um produto com estoque reservado não pode ser excluído.
+
 ### Cache (Redis)
 
 | Chave | Conteúdo | TTL |
@@ -178,12 +234,16 @@ Criações, atualizações e exclusões administrativas invalidam os caches afet
 | `/` | Home: destaques e navegação por categoria | público |
 | `/catalogo` | Catálogo: busca, categorias, preço, ordenação e paginação | público |
 | `/produtos/:slug` | Detalhe do produto, galeria de imagens e estoque | público |
+| `/carrinho` | Carrinho: itens, quantidades, remoção e totais | autenticado |
+| `/checkout` | Checkout: endereço, pagamento simulado, revisão dos itens e finalização | autenticado |
+| `/pedidos` | Histórico paginado de pedidos com status | autenticado |
+| `/pedidos/:id` | Detalhe do pedido, histórico, status do pagamento e cancelamento | autenticado |
 | `/status` | Estado real do backend (`/actuator/health`) | público |
 | `/login` | Login | público |
 | `/cadastro` | Cadastro | público |
 | `/perfil` | Perfil: dados, senha e endereços | autenticado |
 
-O `AuthContext` mantém a sessão em memória e o `axios` renova o access token automaticamente ao receber 401. Rotas privadas usam `ProtectedRoute`; o `AdminRoute` já está pronto para o painel da Etapa 6.
+O `AuthContext` mantém a sessão em memória e o `axios` renova o access token automaticamente ao receber 401. O `CartContext` carrega o carrinho do usuário e mantém o contador do mini-carrinho sincronizado. O checkout gera uma `Idempotency-Key` por tentativa, reutilizada em reenvios, e envia o token do cartão de teste escolhido; após o sucesso, o carrinho é atualizado e o usuário vai para o detalhe do pedido. O detalhe consulta o status a cada 4 s enquanto o pedido está `PENDING_PAYMENT`, mostrando automaticamente a aprovação ou a recusa. Rotas privadas usam `ProtectedRoute`; o `AdminRoute` já está pronto para o painel da Etapa 6.
 
 ## Roadmap
 
@@ -192,9 +252,9 @@ O `AuthContext` mantém a sessão em memória e o `axios` renova o access token 
 | 0 | Fundação | concluída |
 | 1 | Autenticação e usuários | concluída |
 | 2 | Catálogo, imagens, busca e cache | concluída |
-| 3 | Carrinho | pendente |
-| 4 | Pedidos, estoque, Outbox e RabbitMQ | pendente |
-| 5 | Pagamentos simulados e notificações | pendente |
+| 3 | Carrinho | concluída |
+| 4 | Pedidos, estoque, Outbox e RabbitMQ | concluída |
+| 5 | Pagamentos simulados e notificações | concluída |
 | 6 | Painel administrativo | pendente |
 | 7 | Docker completo e AWS | pendente |
 | 8 | Documentação final | pendente |

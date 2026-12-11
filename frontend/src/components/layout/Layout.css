@@ -14,7 +14,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  height: 64px;
+  min-height: 64px;
+  padding-block: var(--space-2);
 }
 
 .layout__brand {
@@ -32,7 +33,9 @@
 .layout__nav {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-4);
+  flex-wrap: wrap;
   font-size: 0.9rem;
 }
 
@@ -94,4 +97,14 @@
 
 .layout__footer-inner a:hover {
   color: var(--color-accent);
+}
+
+@media (max-width: 760px) {
+  .layout__header-inner {
+    flex-wrap: wrap;
+  }
+
+  .layout__nav {
+    gap: var(--space-3);
+  }
 }
