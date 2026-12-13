@@ -2,7 +2,7 @@
 
 Projeto de portfólio: loja virtual com backend Java/Spring Boot e frontend React, usando PostgreSQL, Redis e RabbitMQ.
 
-> **Status:** Etapa 5 (Pagamentos e notificações) concluída. Veja o plano completo em `docs/PLANO-ARQUITETURA.md`.
+> **Status:** Etapa 6 (Painel administrativo) concluída. Veja o plano completo em `docs/PLANO-ARQUITETURA.md`.
 
 ## Tecnologias
 
@@ -27,6 +27,7 @@ ecommerce/
 │       ├── inventory            reserva/liberação atômica e movimentações de estoque
 │       ├── payment              gateway simulado, cobranças e eventos de resultado
 │       ├── notification         composição e envio dos e-mails transacionais
+│       ├── admin                dashboard de vendas, gestão de usuários e pedidos
 │       ├── messaging            exchanges, filas, DLQs, consumidores idempotentes e relay do outbox
 │       ├── common               exceções (ProblemDetail), paginação e utilitários
 │       ├── config               CORS, cache Redis, storage de imagens, OpenAPI, relógio
@@ -73,7 +74,7 @@ ecommerce/
    npm install
    npm run dev
    ```
-   Abra http://localhost:5173. A home lista os destaques, o catálogo fica em `/catalogo` e cada produto em `/produtos/{slug}`. Crie uma conta em `/cadastro` ou entre em `/login`; o perfil fica em `/perfil`, o carrinho em `/carrinho`, o checkout em `/checkout` e os pedidos em `/pedidos`.
+   Abra http://localhost:5173. A home lista os destaques, o catálogo fica em `/catalogo` e cada produto em `/produtos/{slug}`. Crie uma conta em `/cadastro` ou entre em `/login`; o perfil fica em `/perfil`, o carrinho em `/carrinho`, o checkout em `/checkout` e os pedidos em `/pedidos`. Usuários com papel `ADMIN` veem o link **Admin**, que abre o painel em `/admin`.
 
 Serviços auxiliares: console do RabbitMQ em http://localhost:15672 e caixa de e-mails (Mailpit) em http://localhost:8025.
 
@@ -127,6 +128,7 @@ Os testes de integração sobem PostgreSQL, Redis e RabbitMQ reais via Testconta
 - carrinho: persistência por usuário, isolamento entre contas, recálculo de preço/estoque, limites e remoção ao excluir o produto;
 - pedidos: checkout idempotente, reserva de estoque, concorrência sem overselling, isolamento entre contas, cancelamento, expiração, ajustes de estoque e publicação do `order.created` no RabbitMQ;
 - pagamentos: aprovação, recusa e falha transitória com rollback, baixa/liberação de estoque, eventos publicados e idempotência dos consumidores (reentrega não duplica efeitos);
+- painel administrativo: dashboard com receita, ticket médio, séries e cache, busca de usuários com alteração de papel/status e proteção contra auto-bloqueio, e listagem/filtros de pedidos com cancelamento e transições de envio/entrega;
 - máquina de estados do pedido (transições válidas e terminais).
 
 ## API
@@ -166,7 +168,7 @@ Catálogo público:
 
 A listagem devolve `{ content, page, size, totalElements, totalPages, first, last }`. Valores de `sort`: `newest`, `oldest`, `price-asc`, `price-desc`, `name-asc`, `name-desc`. A busca `q` usa `pg_trgm` sobre nome e descrição.
 
-Administração do catálogo (requer `ROLE_ADMIN`; até o painel da Etapa 6, o uso é pelo Swagger):
+Administração do catálogo (requer `ROLE_ADMIN`):
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -178,6 +180,20 @@ Administração do catálogo (requer `ROLE_ADMIN`; até o painel da Etapa 6, o u
 | DELETE | `/api/admin/products/{id}/images/{imageId}` | Remove imagem e apaga o arquivo |
 
 As imagens aceitas são JPEG, PNG e GIF (tipo detectado pelos bytes, não pelo `Content-Type`), com limite de 5 MB. O armazenamento local fica em `STORAGE_LOCAL_DIR` e é servido em `/uploads/**`; a porta `ImageStorage` permite trocar por S3 sem alterar os serviços.
+
+Painel administrativo (requer `ROLE_ADMIN`):
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/admin/dashboard` | Indicadores do período (`days`, padrão 30): receita, pedidos, ticket médio, por status, por dia, top produtos e pedidos recentes |
+| GET | `/api/admin/users` | Lista paginada; aceita `q`, `role`, `enabled`, `page` e `size` |
+| GET | `/api/admin/users/{id}` | Detalhe do usuário |
+| PATCH | `/api/admin/users/{id}` | Altera `role` e/ou `enabled` |
+| GET | `/api/admin/orders` | Lista paginada de todos os pedidos; aceita `status`, `q` (número/cliente/e-mail), `from`, `to`, `page` e `size` |
+| GET | `/api/admin/orders/{id}` | Detalhe com cliente, itens, endereço e histórico |
+| PATCH | `/api/admin/orders/{id}/status` | Altera o status (`SHIPPED`, `DELIVERED` ou `CANCELLED`) com `reason` opcional |
+
+A receita do dashboard considera pedidos `PAID`, `SHIPPED` e `DELIVERED`, agrupados por dia em UTC, e o resultado fica em cache por 5 min por período. Um administrador não pode remover o próprio papel `ADMIN` nem desativar a própria conta. As transições administrativas usam a mesma máquina de estados do checkout: `PAID → SHIPPED → DELIVERED`; cancelar continua permitido apenas em `PENDING_PAYMENT` ou `PAID` e libera o estoque conforme a regra do pedido.
 
 Carrinho (requer `Authorization: Bearer <accessToken>`):
 
@@ -224,6 +240,7 @@ Estoque: `stock_movements` registra `RESERVE`, `RELEASE`, `COMMIT` e `ADJUST`. P
 | `ecommerce::categories::active` | categorias ativas | 6 h |
 | `ecommerce::featured-products::home` | destaques da home | 10 min |
 | `ecommerce::products::{slug}` | detalhe do produto | 30 min |
+| `ecommerce::dashboard::{days}` | indicadores do painel por período | 5 min |
 
 Criações, atualizações e exclusões administrativas invalidam os caches afetados. Listagens paginadas com filtros não são cacheadas: o índice trigram resolve a consulta.
 
@@ -242,8 +259,13 @@ Criações, atualizações e exclusões administrativas invalidam os caches afet
 | `/login` | Login | público |
 | `/cadastro` | Cadastro | público |
 | `/perfil` | Perfil: dados, senha e endereços | autenticado |
+| `/admin` | Dashboard: KPIs, receita por dia, status, top produtos e pedidos recentes | admin |
+| `/admin/pedidos` | Pedidos de todos os clientes: filtros, detalhe, envio, entrega e cancelamento | admin |
+| `/admin/produtos` | CRUD de produtos, estoque, imagens e destaque | admin |
+| `/admin/categorias` | CRUD de categorias | admin |
+| `/admin/usuarios` | Busca de usuários, promoção a admin e bloqueio/reativação | admin |
 
-O `AuthContext` mantém a sessão em memória e o `axios` renova o access token automaticamente ao receber 401. O `CartContext` carrega o carrinho do usuário e mantém o contador do mini-carrinho sincronizado. O checkout gera uma `Idempotency-Key` por tentativa, reutilizada em reenvios, e envia o token do cartão de teste escolhido; após o sucesso, o carrinho é atualizado e o usuário vai para o detalhe do pedido. O detalhe consulta o status a cada 4 s enquanto o pedido está `PENDING_PAYMENT`, mostrando automaticamente a aprovação ou a recusa. Rotas privadas usam `ProtectedRoute`; o `AdminRoute` já está pronto para o painel da Etapa 6.
+O `AuthContext` mantém a sessão em memória e o `axios` renova o access token automaticamente ao receber 401. O `CartContext` carrega o carrinho do usuário e mantém o contador do mini-carrinho sincronizado. O checkout gera uma `Idempotency-Key` por tentativa, reutilizada em reenvios, e envia o token do cartão de teste escolhido; após o sucesso, o carrinho é atualizado e o usuário vai para o detalhe do pedido. O detalhe consulta o status a cada 4 s enquanto o pedido está `PENDING_PAYMENT`, mostrando automaticamente a aprovação ou a recusa. Rotas privadas usam `ProtectedRoute`; o painel usa `AdminRoute` e um layout com abas, exibido apenas para `ROLE_ADMIN`.
 
 ## Roadmap
 
@@ -255,7 +277,7 @@ O `AuthContext` mantém a sessão em memória e o `axios` renova o access token 
 | 3 | Carrinho | concluída |
 | 4 | Pedidos, estoque, Outbox e RabbitMQ | concluída |
 | 5 | Pagamentos simulados e notificações | concluída |
-| 6 | Painel administrativo | pendente |
+| 6 | Painel administrativo | concluída |
 | 7 | Docker completo e AWS | pendente |
 | 8 | Documentação final | pendente |
 

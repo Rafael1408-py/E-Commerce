@@ -1,0 +1,671 @@
+.admin {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.admin__header h1 {
+  margin: 0 0 var(--space-1);
+  font-size: 1.9rem;
+}
+
+.admin__header p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.admin__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin__nav a {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.admin__nav a:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.admin__nav a.is-active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+.admin__section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.admin__toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.admin__toolbar h2 {
+  margin: 0 0 var(--space-1);
+  font-size: 1.35rem;
+}
+
+.admin__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.admin__block {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Botões ---------- */
+
+.admin button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin__primary,
+.admin__secondary,
+.admin__actions button,
+.admin__pagination button,
+.admin__feedback button,
+.admin__order-actions button {
+  padding: 0.5rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.admin__primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.admin__primary:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.admin__secondary:hover:not(:disabled),
+.admin__actions button:hover:not(:disabled),
+.admin__pagination button:hover:not(:disabled),
+.admin__feedback button:hover:not(:disabled),
+.admin__order-actions button:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.admin button.danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.admin button.danger:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+}
+
+.admin button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin__link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+.admin__link:hover {
+  color: var(--color-accent);
+}
+
+/* ---------- Filtros ---------- */
+
+.admin__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin__search {
+  display: flex;
+  gap: var(--space-2);
+  flex: 1 1 260px;
+}
+
+.admin__search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin input,
+.admin select,
+.admin textarea {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font: inherit;
+  color: var(--color-text);
+}
+
+.admin__date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Cartões e grids ---------- */
+
+.admin__card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  overflow-x: auto;
+}
+
+.admin__card h3 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.05rem;
+}
+
+.admin__card h4 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 0.95rem;
+}
+
+.admin__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.admin__kpi {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.admin__kpi span {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin__kpi strong {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.admin__kpi small {
+  color: var(--color-text-muted);
+}
+
+.admin__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+.admin__split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.admin__split--editor {
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+}
+
+.admin__editor {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - var(--space-6));
+  overflow-y: auto;
+}
+
+.admin__editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin__editor-header h3 {
+  margin: 0;
+}
+
+/* ---------- Tabelas ---------- */
+
+.admin__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin__table th,
+.admin__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin__table th {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin__table tr.is-selected {
+  background: #fdf1ec;
+}
+
+.admin__product-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin__product-cell small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.admin__thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.admin__thumb--empty {
+  display: inline-block;
+}
+
+.admin__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+
+.admin__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  font-size: 0.85rem;
+}
+
+/* ---------- Badges de status ---------- */
+
+.admin__badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.admin__badge--pending {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+
+.admin__badge--paid {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.admin__badge--shipped {
+  background: #e3ecfb;
+  color: #1f4da3;
+}
+
+.admin__badge--delivered {
+  background: #e5f2e8;
+  color: #1b6b3a;
+}
+
+.admin__badge--failed {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.admin__badge--cancelled {
+  background: #ecebe8;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Dashboard ---------- */
+
+.admin__periods {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin__periods button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin__periods button.is-active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+.admin__chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  height: 180px;
+  padding-top: var(--space-3);
+}
+
+.admin__chart-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.admin__chart-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  flex: 1;
+  background: var(--color-bg);
+  border-radius: 6px;
+}
+
+.admin__chart-fill {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 6px;
+  background: var(--color-accent);
+}
+
+.admin__chart-bar small {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.admin__status-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.admin__status-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ---------- Formulários do editor ---------- */
+
+.admin__form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.admin__form label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.admin__form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.admin__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.admin__checks label,
+.admin__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+  color: var(--color-text);
+}
+
+.admin__images {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+
+.admin__image-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.admin__image-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin__image {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+}
+
+.admin__image-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ---------- Detalhe do pedido ---------- */
+
+.admin__customer {
+  display: grid;
+  margin: var(--space-3) 0;
+}
+
+.admin__customer span {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.admin__order-items {
+  list-style: none;
+  margin: var(--space-3) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.admin__order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.admin__order-items small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.admin__totals {
+  margin: var(--space-3) 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.admin__totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin__totals dt {
+  color: var(--color-text-muted);
+}
+
+.admin__totals dd {
+  margin: 0;
+}
+
+.admin__address address {
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.admin__timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  border-left: 2px solid var(--color-border);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.admin__timeline li {
+  position: relative;
+  padding-left: var(--space-3);
+}
+
+.admin__timeline li::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--space-3) * -1 - 5px);
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.admin__timeline small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.admin__timeline p {
+  margin: var(--space-1) 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.admin__order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---------- Feedback ---------- */
+
+.admin__feedback {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.admin__error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: 0.88rem;
+}
+
+.admin__success {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 900px) {
+  .admin__split--editor {
+    grid-template-columns: 1fr;
+  }
+
+  .admin__editor {
+    position: static;
+    max-height: none;
+  }
+
+  .admin__form-row {
+    grid-template-columns: 1fr;
+  }
+}

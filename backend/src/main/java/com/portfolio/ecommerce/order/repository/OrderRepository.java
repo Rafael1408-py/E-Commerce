@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,7 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface OrderRepository extends JpaRepository<Order, UUID> {
+public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecificationExecutor<Order> {
 
     /** Replay idempotente: carrega os itens para montar a resposta completa. */
     @EntityGraph(attributePaths = "items")
@@ -45,4 +46,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     List<Order> findByStatusAndCreatedAtBefore(OrderStatus status, Instant cutoff);
 
     Page<Order> findByUserId(UUID userId, Pageable pageable);
+
+    /** Detalhe administrativo com o cliente carregado junto (itens/histórico vêm por batch fetch). */
+    @EntityGraph(attributePaths = "user")
+    @Query("select o from Order o where o.id = :id")
+    Optional<Order> findForAdminById(@Param("id") UUID id);
+
+    @EntityGraph(attributePaths = "user")
+    List<Order> findTop5ByOrderByCreatedAtDesc();
 }

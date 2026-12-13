@@ -13,6 +13,7 @@ public record ProductSummaryResponse(
         int availableStock,
         String categoryName,
         String categorySlug,
+        boolean active,
         boolean featured,
         String imageUrl
 ) {

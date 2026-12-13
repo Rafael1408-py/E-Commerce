@@ -1,5 +1,6 @@
 package com.portfolio.ecommerce.config;
 
+import com.portfolio.ecommerce.admin.dto.DashboardResponse;
 import com.portfolio.ecommerce.catalog.dto.CategoryResponse;
 import com.portfolio.ecommerce.catalog.dto.ProductResponse;
 import com.portfolio.ecommerce.catalog.dto.ProductSummaryResponse;
@@ -32,6 +33,7 @@ public class CacheConfig {
     public static final String PRODUCTS = "products";
     public static final String FEATURED_PRODUCTS = "featured-products";
     public static final String CATEGORIES = "categories";
+    public static final String DASHBOARD = "dashboard";
 
     private static final TypeFactory TYPES = TypeFactory.createDefaultInstance();
 
@@ -64,6 +66,11 @@ public class CacheConfig {
                         new JacksonJsonRedisSerializer<>(
                                 listOf(CategoryResponse.class)),
                         Duration.ofHours(6)))
+                .withCacheConfiguration(DASHBOARD, withValue(
+                        base,
+                        new JacksonJsonRedisSerializer<>(
+                                TYPES.constructType(DashboardResponse.class)),
+                        Duration.ofMinutes(5)))
                 .build();
     }
 

@@ -26,6 +26,7 @@ export default function Layout() {
             {isAuthenticated ? (
               <>
                 <span className="layout__user">{user?.name}</span>
+                {user?.role === 'ADMIN' && <Link to="/admin">Admin</Link>}
                 <Link to="/pedidos">Pedidos</Link>
                 <Link to="/perfil">Perfil</Link>
                 <button type="button" className="layout__logout" onClick={handleLogout}>

@@ -29,6 +29,7 @@ public class ProductMapper {
                 product.getAvailableStock(),
                 product.getCategory().getName(),
                 product.getCategory().getSlug(),
+                product.isActive(),
                 product.isFeatured(),
                 primaryImageUrl(product));
     }

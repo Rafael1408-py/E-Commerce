@@ -218,6 +218,38 @@ public class OrderService {
         return orderMapper.toResponse(order);
     }
 
+    /** Cancelamento feito pelo painel: mesmas regras do cliente, com motivo administrativo. */
+    @Transactional
+    public OrderResponse cancelByAdmin(UUID orderId, String reason) {
+        Order order = orderRepository.findForUpdateById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado"));
+        if (!order.getStatus().isCancellable()) {
+            throw new ConflictException("Este pedido não pode mais ser cancelado");
+        }
+        cancelLocked(order, normalizeReason(reason, "Cancelado pelo administrador"));
+        return orderMapper.toResponse(order);
+    }
+
+    /** Avança pedidos pagos para SHIPPED e SHIPPED para DELIVERED, validando a máquina de estados. */
+    @Transactional
+    public OrderResponse updateFulfillment(UUID orderId, OrderStatus target, String reason) {
+        if (target != OrderStatus.SHIPPED && target != OrderStatus.DELIVERED) {
+            throw new BadRequestException("O status de envio deve ser SHIPPED ou DELIVERED");
+        }
+        Order order = orderRepository.findForUpdateById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado"));
+        if (!order.getStatus().canTransitionTo(target)) {
+            throw new ConflictException(
+                    "Não é possível alterar o pedido de " + order.getStatus() + " para " + target);
+        }
+
+        String defaultReason = target == OrderStatus.SHIPPED
+                ? "Pedido enviado pelo administrador"
+                : "Pedido entregue";
+        order.transitionTo(target, normalizeReason(reason, defaultReason), clock.instant());
+        return orderMapper.toResponse(orderRepository.save(order));
+    }
+
     /** Cancela pedidos PENDING_PAYMENT vencidos e libera o estoque reservado. */
     @Transactional
     public int expireOverdueOrders() {
@@ -323,6 +355,17 @@ public class OrderService {
                 item.getProductName(),
                 item.getQuantity(),
                 item.getUnitPrice());
+    }
+
+    private static String normalizeReason(String reason, String fallback) {
+        if (reason == null || reason.isBlank()) {
+            return fallback;
+        }
+        String trimmed = reason.trim();
+        if (trimmed.length() > 255) {
+            throw new BadRequestException("O motivo deve ter no máximo 255 caracteres");
+        }
+        return trimmed;
     }
 
     private static String normalizeIdempotencyKey(String key) {

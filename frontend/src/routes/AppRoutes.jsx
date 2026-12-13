@@ -11,7 +11,14 @@ import SystemStatus from '../pages/SystemStatus.jsx'
 import Login from '../pages/Login.jsx'
 import Register from '../pages/Register.jsx'
 import Profile from '../pages/Profile.jsx'
+import AdminLayout from '../pages/admin/AdminLayout.jsx'
+import Dashboard from '../pages/admin/Dashboard.jsx'
+import AdminOrders from '../pages/admin/Orders.jsx'
+import Products from '../pages/admin/Products.jsx'
+import Categories from '../pages/admin/Categories.jsx'
+import Users from '../pages/admin/Users.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
+import AdminRoute from './AdminRoute.jsx'
 
 export default function AppRoutes() {
   return (
@@ -30,6 +37,16 @@ export default function AppRoutes() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/pedidos" element={<Orders />} />
           <Route path="/pedidos/:id" element={<OrderDetail />} />
+        </Route>
+
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="pedidos" element={<AdminOrders />} />
+            <Route path="produtos" element={<Products />} />
+            <Route path="categorias" element={<Categories />} />
+            <Route path="usuarios" element={<Users />} />
+          </Route>
         </Route>
       </Route>
     </Routes>
